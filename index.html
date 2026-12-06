@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hora de Malhar</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#e2457f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hora de Malhar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: casal animado, leve, motivador — app do dia a dia
+   IDEA: cartão de frequência da academia, carimbado ao sair do treino
+   PICTURE: a semana Seg–Sáb como fileira de carimbos + foto atual grande
+   COLOUR and TYPE: Tayana rosa, Jefferson azul; Outfit
+   LAYOUT: coluna única tipo app, abas embaixo do cabeçalho */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121016);--card:light-dark(#fff,#1d1a22);--ink:light-dark(#1d1820,#f4eef6);--mut:light-dark(#6f6676,#a79fae);--line:light-dark(#ece6ef,#2e2934)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{--c:#7a5ae0;--c2:light-dark(#eee9fd,#221a3a);--c3:#cbbcff}
+body[data-p=tayana]{--c:#e2457f;--c2:light-dark(#fde7ef,#3a1826);--c3:#ffb3cd;--pc:#2f72e0}
+body[data-p=jefferson]{--c:#2f72e0;--c2:light-dark(#e5effd,#14213a);--c3:#a9c8ff;--pc:#e2457f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;transition:background .3s}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 48px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-p="tayana">
+<style>
+.troca{display:block;margin:0 0 0 auto;background:rgba(255,255,255,.2);color:#fff;font-weight:600;padding:0 14px;font-size:14px}
+.top{background:var(--c);color:#fff;padding:14px 16px 26px;border-radius:0 0 28px 28px}
+.sw{display:flex;gap:6px;background:rgba(255,255,255,.18);padding:4px;border-radius:16px;max-width:560px;margin:0 auto}
+.sw button{flex:1;background:transparent;color:#fff;font-weight:600}
+.sw button[aria-pressed=true]{background:#fff;color:var(--c)}
+.hero{display:flex;gap:16px;align-items:center;max-width:560px;margin:18px auto 0}
+.av{width:104px;height:104px;border-radius:50%;border:4px solid #fff;background:var(--c3) center/cover;flex:none;display:grid;place-items:center;font-size:40px;font-weight:800;color:var(--c);padding:0;position:relative}
+.av small{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);background:#fff;color:var(--c);font-size:11px;padding:1px 8px;border-radius:9px;white-space:nowrap}
+.hero h1{margin:0;font-size:32px;line-height:1.05}
+.hero p{margin:4px 0 0;opacity:.92}
+</style>
+<header class="top">
+  <button id="troca" class="troca">⇄ Trocar usuário</button>
+  <div class="hero">
+    <button class="av" id="av" aria-label="Foto atual"></button>
+    <div><h1 id="nm">Tayana</h1><p id="sub">Carregando…</p></div>
+  </div>
+</header>
+
+<style>
+.tabs{display:flex;gap:8px;margin:18px 0 6px}
+.tabs button{flex:1;background:var(--c2);color:var(--c);font-weight:600}
+.tabs button[aria-selected=true]{background:var(--c);color:#fff}
+.note{font-size:14px;color:var(--mut);margin:10px 0}
+.wk{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px}
+.wk h2{font-size:20px;margin:0}
+.wk button{background:var(--c2);color:var(--c);width:44px;font-size:20px}
+.bar{height:10px;background:var(--c2);border-radius:6px;overflow:hidden;margin:6px 0 14px}
+.bar i{display:block;height:100%;background:var(--c);transition:width .4s}
+.day{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:10px}
+.day.today{border:2px solid var(--c)}
+.day.ok{background:var(--c2)}
+.dh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.dh b{font-size:17px}.dh span{font-size:13px;color:var(--mut)}
+.act{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px dashed var(--line)}
+.act:first-of-type{border-top:0}
+.act .n{flex:1;font-weight:600}
+.act .t{font-size:13px;color:var(--mut);display:block;font-weight:400}
+.go{background:var(--c);color:#fff;padding:0 14px;font-weight:600;white-space:nowrap}
+.go:disabled{background:var(--line);color:var(--mut);cursor:default}
+.dn{background:transparent;color:var(--c);font-weight:800;padding:0 10px;white-space:nowrap}
+.done-card{background:var(--c);color:#fff;border-radius:20px;padding:16px;margin:14px 0;text-align:center}
+.done-card h3{margin:0 0 4px;font-size:22px}
+.done-card img{width:100%;max-height:360px;object-fit:cover;border-radius:14px;margin-top:10px}
+.wb{background:#fff;color:var(--c);font-weight:800;padding:0 18px;margin-top:10px}
+.rest{text-align:center;color:var(--mut);font-size:14px;padding:6px}
+</style>
+<style>
+.who{text-align:center;padding:30px 0}
+.who h2{font-size:28px;margin:0 0 6px}
+.who button{display:block;width:100%;margin:12px 0;min-height:64px;font-size:20px;font-weight:800;color:#fff}
+.alert{display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--pc);border-radius:18px;padding:10px;margin:12px 0}
+.alert img,.alert .ai{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:var(--pc);display:grid;place-items:center;color:#fff;font-size:28px}
+.alert p{margin:0;flex:1}.alert b{color:var(--pc)}
+.alert .x{background:transparent;color:var(--mut);width:44px}
+</style>
+<main class="wrap">
+  <section id="v-who" class="who" hidden>
+    <h2>Quem é você?</h2>
+    <p class="note">O app lembra a escolha neste aparelho. Para mudar, use "Trocar usuário" no topo.</p>
+    <div id="whoBtns"></div>
+  </section>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" id="tb-sem" data-t="sem">Semana</button>
+    <button role="tab" id="tb-evo" data-t="evo">Evolução</button>
+    <button role="tab" id="tb-pre" data-t="pre">Prêmios</button>
+    <button role="tab" id="tb-par" data-t="par"></button>
+  </nav>
+  <p class="note" id="sync"></p>
+  <div id="alert"></div>
+
+  <section id="v-sem">
+    <div class="wk"><button id="prev" aria-label="Semana anterior">‹</button><h2 id="wkt"></h2><button id="next" aria-label="Próxima semana">›</button></div>
+    <div class="bar"><i id="wkbar" style="width:0"></i></div>
+    <div id="photoBox"></div>
+    <div id="days"></div>
+    <p class="rest">Domingo é descanso 😴</p>
+  </section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ph{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--c2)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph span{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.65));color:#fff;font-size:12px;padding:14px 6px 4px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:14px 0}
+.box h3{margin:0 0 6px;font-size:18px}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;width:100%;margin:6px 0}
+.big{width:100%;background:var(--c);color:#fff;font-weight:700;margin-top:6px}
+.sec{width:100%;background:var(--c2);color:var(--c);font-weight:700;margin-top:6px}
+video{width:100%;border-radius:14px;margin-top:10px;background:#000}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.st{background:var(--c2);border-radius:16px;padding:10px;text-align:center}
+.st b{display:block;font-size:28px;color:var(--c);line-height:1.1}.st span{font-size:13px;color:var(--mut)}
+</style>
+  <section id="v-evo" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="box">
+      <h3>Vídeo do mês</h3>
+      <p class="note">Junta as fotos das semanas fechadas em sequência.</p>
+      <select id="mes" aria-label="Mês"></select>
+      <button class="big" id="mkvid">Gerar vídeo</button>
+      <p class="note" id="vidst"></p>
+      <div id="vidout"></div>
+    </div>
+    <h3>Fotos de cada semana</h3>
+    <div class="grid" id="gal"></div>
+  </section>
+
+<style>
+.prog{display:flex;gap:10px;margin:10px 0}
+.prog i{flex:1;height:54px;border-radius:14px;background:var(--c2);display:grid;place-items:center;font-style:normal;color:var(--c);font-weight:700}
+.prog i.on{background:var(--c);color:#fff}
+.rw{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.rw .n{flex:1}.rw .n small{display:block;color:var(--mut)}
+.rw.used{opacity:.6}
+</style>
+  <section id="v-pre" hidden>
+    <div class="box">
+      <h3 id="preT">Próximo jantar</h3>
+      <p class="note" id="preR"></p>
+      <div class="prog" id="prog"></div>
+    </div>
+    <div id="rws"></div>
+  </section>
+
+  <section id="v-par" hidden>
+    <div class="box" style="border-color:var(--pc)">
+      <h3 id="parT"></h3>
+      <p class="note" id="parS"></p>
+    </div>
+    <div class="grid" id="parGal"></div>
+  </section>
+</main>
+<input type="file" accept="image/*" id="file" hidden>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,doc,getDoc,setDoc,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ====== COLE AQUI A CONFIGURAÇÃO DO SEU PROJETO FIREBASE ====== */
+const firebaseConfig = {
+  apiKey: "AIzaSyANWioNnhbkLvS94AnIEzFIg3hIEbECuTI",
+  authDomain: "hora-de-malhar.firebaseapp.com",
+  projectId: "hora-de-malhar",
+  storageBucket: "hora-de-malhar.firebasestorage.app",
+  messagingSenderId: "658944683324",
+  appId: "1:658944683324:web:f3d42fa01d7a6afb618239"
+};
+/* ============================================================== */
+
+{
+const P={
+  tayana:{nome:'Tayana',premios:{cada:2,nome:'🍽️ Jantar',regra:'A cada 2 semanas completas, um jantar simples num restaurante.',vazio:'O primeiro jantar chega depois de 2 semanas completas. Bora! 💖'},plano:{1:['musc','spin'],2:['spin'],3:['musc','spin'],4:['spin'],5:['musc'],6:['spin']}},
+  jefferson:{nome:'Jefferson',premios:{cada:1,nome:'🍔 Domingo livre',regra:'A cada semana completa, no domingo você come o que quiser.',vazio:'Feche a semana para liberar o domingo livre. 💪'},plano:{1:['est30','musc'],2:['est'],3:['est30','musc'],4:['est'],5:['est30','musc'],6:['est']}}
+};
+const LBL={musc:'Musculação',spin:'Spinning',est30:'Esteira 30 min',est:'Esteira'};
+const DIAS=['','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const ddmm=d=>pad(d.getDate())+'/'+pad(d.getMonth()+1);
+
+let who=null,tab='sem',wk=monday(new Date());
+let logs={},rewAll={},prof={},ready=false,db=null,fs=null;const assets=true;
+const PH={},pend={},BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+const other=p=>p==='tayana'?'jefferson':'tayana';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let pendingUndo=null,uploadFor=null;
+
+const docId=(p,k)=>p+'_'+k;
+const getLog=(p,k)=>logs[docId(p,k)]||{person:p,week:k,days:{}};
+const total=p=>Object.values(P[p].plano).reduce((a,l)=>a+l.length,0);
+const doneCount=(p,k)=>{const L=getLog(p,k);let n=0;for(const d in P[p].plano)for(const a of P[p].plano[d])if(L.days?.[d]?.[a])n++;return n};
+const complete=(p,k)=>doneCount(p,k)===total(p);
+const myWeeks=p=>Object.values(logs).filter(l=>l.person===p).map(l=>l.week).sort();
+const completeWeeks=p=>myWeeks(p).filter(k=>complete(p,k));
+const photos=p=>Object.values(logs).filter(l=>l.person===p&&l.photoId).sort((a,b)=>a.week<b.week?-1:1);
+const blob=id=>{if(PH[id])return PH[id];if(fs&&!pend[id])pend[id]=getDoc(doc(fs,'photos',id)).then(s=>{if(s.exists()){PH[id]=s.data().data;render()}}).catch(()=>{delete pend[id]});return BLANK};
+const loadPhoto=async id=>{if(!PH[id]){const s=await getDoc(doc(fs,'photos',id));PH[id]=s.data()?.data}return PH[id]};
+
+/* gravação: uma por documento por vez */
+const q={};
+function save(p,k,data){
+  const id=docId(p,k);logs[id]=data;render();
+  if(!db)return;
+  q[id]=(q[id]||Promise.resolve()).then(()=>db.doc('logs/'+id).set(data)).catch(()=>{$('sync').textContent='Não consegui salvar agora. Tente de novo em instantes.'});
+}
+
+function render(){
+  if(!who){
+    document.body.dataset.p='';
+    for(const t of['sem','evo','pre','par'])$('v-'+t).hidden=true;
+    $('tabs').hidden=true;$('alert').innerHTML='';
+    $('nm').textContent='Hora de Malhar';$('av').textContent='💪';$('av').style.backgroundImage='';
+    $('sub').textContent=ready?'Vamos começar':'Carregando…';
+    $('v-who').hidden=!ready;$('troca').hidden=true;
+    $('whoBtns').innerHTML=Object.keys(P).map(p=>`<button data-claim="${p}" style="background:${p==='tayana'?'#e2457f':'#2f72e0'}">${P[p].nome}</button>`).join('');
+    return;
+  }
+  $('v-who').hidden=true;$('tabs').hidden=false;$('troca').hidden=false;
+  document.body.dataset.p=who;
+  const pa=other(who);
+  $('tb-par').textContent=P[pa].nome;
+  $('tb-pre').hidden=!P[who].premios;if(!P[who].premios&&tab==='pre')tab='sem';
+  for(const t of['sem','evo','pre','par']){$('v-'+t).hidden=t!==tab;$('tb-'+t).setAttribute('aria-selected',t===tab)}
+  renderAlert();
+  const ph=photos(who),last=ph[ph.length-1],av=$('av');
+  const url=last?blob(last.photoId):(prof[who]?.photoId?blob(prof[who].photoId):'');
+  av.style.backgroundImage=url?`url("${url}")`:'';
+  av.innerHTML=url?(last?`<small>sem. ${esc(ddmm(parse(last.week)))}</small>`:''):esc(P[who].nome[0]);
+  $('nm').textContent=P[who].nome;
+  const cw=completeWeeks(who).length;
+  $('sub').textContent=cw?`${cw} semana${cw>1?'s':''} fechada${cw>1?'s':''} 💪`:'Primeira semana começando!';
+  if(tab==='sem')renderWeek();if(tab==='evo')renderEvo();if(tab==='pre')renderPre();if(tab==='par')renderPar();
+}
+
+/* conexão: só semanas fechadas e fotos do parceiro(a) */
+function renderAlert(){
+  const pa=other(who),cw=completeWeeks(pa),last=cw[cw.length-1];
+  if(!last||lsGet('acad-visto-'+who)===last||tab==='par'){$('alert').innerHTML='';return}
+  const L=getLog(pa,last);
+  $('alert').innerHTML=`<div class="alert">${L.photoId?`<img src="${blob(L.photoId)}" alt="">`:'<span class="ai">🏆</span>'}<p><b>${P[pa].nome}</b> fechou a semana de ${esc(ddmm(parse(last)))}! 🎉<br><span class="note">Toque para ver a foto</span></p><button class="x" data-seen="${esc(last)}" aria-label="Dispensar">✕</button></div>`;
+  $('alert').firstChild.onclick=ev=>{if(!ev.target.closest('.x')){lsSet('acad-visto-'+who,last);tab='par';render()}};
+}
+function renderPar(){
+  const pa=other(who),cw=completeWeeks(pa);
+  if(cw.length)lsSet('acad-visto-'+who,cw[cw.length-1]);
+  $('parT').textContent=`Semanas fechadas de ${P[pa].nome}`;
+  $('parS').textContent=cw.length?`${cw.length} semana${cw.length>1?'s':''} completa${cw.length>1?'s':''}. Aqui aparecem só as semanas fechadas e as fotos.`:`Quando ${P[pa].nome} fechar a primeira semana, aparece aqui.`;
+  $('parGal').innerHTML=[...cw].reverse().map(k=>{const L=getLog(pa,k);
+    return `<div class="ph">${L.photoId?`<img loading="lazy" src="${blob(L.photoId)}" alt="">`:'<div style="height:100%;display:grid;place-items:center;font-size:34px">🏆</div>'}<span>Semana ${esc(ddmm(parse(k)))}${L.photoId?'':' · sem foto ainda'}</span></div>`}).join('');
+}
+
+function renderWeek(){
+  const k=ymd(wk),L=getLog(who,k),today=new Date(),tk=ymd(today);
+  const fim=addD(wk,5);
+  $('wkt').textContent=`${ddmm(wk)} a ${ddmm(fim)}`;
+  $('next').disabled=ymd(wk)>=ymd(monday(today));
+  const dc=doneCount(who,k),tt=total(who);
+  $('wkbar').style.width=(dc/tt*100)+'%';
+  let h='';
+  for(let d=1;d<=6;d++){
+    const date=addD(wk,d-1),ds=ymd(date),fut=ds>tk,acts=P[who].plano[d];
+    const ok=acts.every(a=>L.days?.[d]?.[a]);
+    h+=`<div class="day${ds===tk?' today':''}${ok?' ok':''}"><div class="dh"><b>${DIAS[d]}${ok?' ✓':''}</b><span>${ddmm(date)}${ds===tk?' · hoje':''}</span></div>`;
+    for(const a of acts){
+      const t=L.days?.[d]?.[a],key=d+'|'+a;
+      if(t){
+        const hr=new Date(t);
+        h+=`<div class="act"><span class="n">${LBL[a]}<span class="t">Feito ${ddmm(hr)} às ${pad(hr.getHours())}:${pad(hr.getMinutes())}</span></span>`+
+          (pendingUndo===key?`<button class="go" data-undo="${key}">Desfazer</button><button class="dn" data-cancel="1">Manter</button>`:`<button class="dn" data-ask="${key}" aria-label="Opções">✓ Feito</button>`)+`</div>`;
+      }else{
+        h+=`<div class="act"><span class="n">${LBL[a]}<span class="t">${fut?'Ainda não chegou o dia':'Terminou? Marque ao sair'}</span></span><button class="go" data-do="${key}" ${fut?'disabled':''}>Feito ✓</button></div>`;
+      }
+    }
+    h+='</div>';
+  }
+  $('days').innerHTML=h;
+  let pb='';
+  if(dc===tt){
+    pb=`<div class="done-card"><h3>Semana fechada! 🎉</h3><div>${L.photoId?'Foto da semana guardada':'Tire uma foto para registrar a evolução'}</div>`+
+      (L.photoId?`<img src="${blob(L.photoId)}" alt="Foto da semana">`:'')+
+      (assets?`<button class="wb" data-up="${k}">${L.photoId?'Trocar foto':'Adicionar foto da semana'}</button>`:'<div class="note" style="color:#fff">Para enviar fotos, a conta precisa de acesso de Editor ao app.</div>')+`</div>`;
+  }
+  $('photoBox').innerHTML=pb;
+}
+
+function renderEvo(){
+  const ph=photos(who),cw=completeWeeks(who).length;
+  let tr=0;for(const l of Object.values(logs))if(l.person===who)for(const d in l.days)for(const a in l.days[d])if(l.days[d][a])tr++;
+  $('stats').innerHTML=`<div class="st"><b>${cw}</b><span>semanas fechadas</span></div><div class="st"><b>${tr}</b><span>treinos feitos</span></div><div class="st"><b>${ph.length}</b><span>fotos</span></div>`;
+  $('gal').innerHTML=ph.length?ph.map(l=>`<div class="ph"><img loading="lazy" src="${blob(l.photoId)}" alt=""><span>Semana ${esc(ddmm(parse(l.week)))}</span></div>`).join(''):'<p class="note" style="grid-column:1/-1">As fotos aparecem aqui a cada semana fechada.</p>';
+  const ms=[...new Set(ph.map(l=>l.week.slice(0,7)))].reverse();
+  const cur=$('mes').value;
+  $('mes').innerHTML=ms.map(m=>`<option value="${m}">${MESES[+m.slice(5)-1]} de ${m.slice(0,4)}</option>`).join('')+(ph.length>1?'<option value="all">Evolução completa</option>':'');
+  if([...$('mes').options].some(o=>o.value===cur))$('mes').value=cur;
+  $('mkvid').disabled=!ph.length;
+}
+
+function renderPre(){
+  const rew=rewAll[who]||{},R=P[who].premios,cw=completeWeeks(who),n=Math.floor(cw.length/R.cada),r=cw.length%R.cada;
+  $('preT').textContent=R.cada>1?'Próximo jantar':'Domingo livre';
+  $('preR').textContent=R.regra;
+  if(R.cada>1)$('prog').innerHTML=Array.from({length:R.cada},(_,i)=>`<i class="${i<r?'on':''}">Semana ${i+1} ${i<r?'✓':''}</i>`).join('');
+  else{const k=ymd(wk>monday(new Date())?wk:monday(new Date())),ok=complete(who,k);
+    $('prog').innerHTML=`<i class="${ok?'on':''}">${ok?'Domingo '+ddmm(addD(monday(new Date()),6))+' liberado! 🍔':'Esta semana: '+doneCount(who,k)+' de '+total(who)+' treinos'}</i>`}
+  let h='';
+  for(let i=n;i>=1;i--){
+    const w=cw[i*R.cada-1],used=rew['j'+i];
+    const quando=R.cada>1?`Conquistado na semana de ${esc(ddmm(parse(w)))}`:`Domingo ${esc(ddmm(addD(parse(w),6)))}`;
+    h+=`<div class="rw${used?' used':''}"><span class="n"><b>${R.nome} nº ${i}</b><small>${quando}${used?' · aproveitado em '+esc(used):''}</small></span><button class="${used?'sec':'big'}" style="width:auto;padding:0 14px;margin:0" data-rw="${i}">${used?'Desmarcar':'Usei'}</button></div>`;
+  }
+  $('rws').innerHTML=h||`<p class="note">${R.vazio}</p>`;
+}
+
+/* eventos */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='troca'){who=null;lsSet('acad-who','');render();return}
+  if(b.dataset.seen){lsSet('acad-visto-'+who,b.dataset.seen);render();return}
+  if(b.dataset.claim){
+    const p=b.dataset.claim;
+    lsSet('acad-who',p);who=p;tab='sem';pendingUndo=null;wk=monday(new Date());render();return
+  }
+  if(b.dataset.t){tab=b.dataset.t;render();return}
+  if(b.id==='prev'){wk=addD(wk,-7);pendingUndo=null;render();return}
+  if(b.id==='next'){wk=addD(wk,7);pendingUndo=null;render();return}
+  const k=ymd(wk);
+  if(b.dataset.do){const[d,a]=b.dataset.do.split('|');const L=structuredClone(getLog(who,k));L.days[d]={...(L.days[d]||{}),[a]:new Date().toISOString()};save(who,k,L);return}
+  if(b.dataset.ask){pendingUndo=b.dataset.ask;render();return}
+  if(b.dataset.cancel){pendingUndo=null;render();return}
+  if(b.dataset.undo){const[d,a]=b.dataset.undo.split('|');const L=structuredClone(getLog(who,k));if(L.days[d])delete L.days[d][a];pendingUndo=null;save(who,k,L);return}
+  if(b.dataset.up){uploadFor=b.dataset.up;$('file').click();return}
+  if(b.id==='av'){if(who&&assets&&!photos(who).length){uploadFor='profile';$('file').click()}return}
+  if(b.dataset.rw){
+    const i=b.dataset.rw,nr={...(rewAll[who]||{})};
+    if(nr['j'+i])delete nr['j'+i];else nr['j'+i]=ddmm(new Date());
+    rewAll={...rewAll,[who]:nr};render();if(db)db.doc('rewards/'+who).set(nr).catch(()=>{});return
+  }
+  if(b.id==='mkvid')makeVideo();
+  if(b.dataset.save)saveVideo();
+});
+
+/* fotos: reduz antes de enviar */
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!fs)return;
+  $('sync').textContent='Enviando foto…';
+  try{
+    const img=await loadImg(URL.createObjectURL(f));
+    let max=1000,q=.8,data='';
+    do{const s=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      data=c.toDataURL('image/jpeg',q);max-=150;q-=.08}while(data.length>700000&&max>300);
+    const id=uploadFor==='profile'?'perfil_'+who:docId(who,uploadFor);
+    await setDoc(doc(fs,'photos',id),{data,at:new Date().toISOString()});PH[id]=data;
+    if(uploadFor==='profile'){prof[who]={photoId:id};render();await db.doc('profiles/'+who).set({photoId:id})}
+    else{const L=structuredClone(getLog(who,uploadFor));L.photoId=id;L.photoAt=new Date().toISOString();save(who,uploadFor,L)}
+    $('sync').textContent='Foto salva 📸';
+  }catch(err){$('sync').textContent='Não deu para enviar a foto. Tente de novo.'}
+});
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+
+/* vídeo do mês */
+let vidBlob=null,vidExt='webm';
+async function makeVideo(){
+  const m=$('mes').value,ph=photos(who).filter(l=>m==='all'||l.week.startsWith(m));
+  if(!ph.length)return;
+  if(!window.MediaRecorder){$('vidst').textContent='Este aparelho não grava vídeo. Tente pelo navegador do computador.';return}
+  $('mkvid').disabled=true;$('vidst').textContent='Preparando fotos…';$('vidout').innerHTML='';
+  try{
+    const imgs=[];for(const l of ph)imgs.push({img:await loadImg(await loadPhoto(l.photoId)),w:l.week});
+    const W=720,H=1280,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+    const col=getComputedStyle(document.body).getPropertyValue('--c').trim();
+    const titulo=m==='all'?'Evolução completa':MESES[+m.slice(5)-1]+' '+m.slice(0,4);
+    const mime=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+    vidExt=mime.includes('mp4')?'mp4':'webm';
+    const rec=new MediaRecorder(c.captureStream(30),mime?{mimeType:mime,videoBitsPerSecond:4e6}:{});
+    const parts=[];rec.ondataavailable=ev=>ev.data.size&&parts.push(ev.data);
+    const fim=new Promise(r=>rec.onstop=r);
+    const INTRO=1600,EACH=1500,FADE=400,TOT=INTRO+imgs.length*EACH+800;
+    const cover=(im,a)=>{const s=Math.max(W/im.width,H/im.height),w=im.width*s,h=im.height*s;x.globalAlpha=a;x.drawImage(im,(W-w)/2,(H-h)/2,w,h);x.globalAlpha=1};
+    const frame=t=>{
+      x.fillStyle=col;x.fillRect(0,0,W,H);
+      if(t<INTRO){x.fillStyle='#fff';x.textAlign='center';x.font='800 64px Outfit,sans-serif';x.fillText(P[who].nome,W/2,H/2-30);x.font='600 40px Outfit,sans-serif';x.fillText(titulo,W/2,H/2+40);return}
+      const tt=t-INTRO,i=Math.min(imgs.length-1,Math.floor(tt/EACH)),lt=tt-i*EACH;
+      if(i>0&&lt<FADE)cover(imgs[i-1].img,1);
+      cover(imgs[i].img,i===0?Math.min(1,lt/FADE):Math.min(1,lt/FADE));
+      x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,H-130,W,130);
+      x.fillStyle='#fff';x.textAlign='left';x.font='600 40px Outfit,sans-serif';
+      x.fillText('Semana '+ddmm(parse(imgs[i].w)),36,H-52);x.textAlign='right';x.fillText((i+1)+'/'+imgs.length,W-36,H-52);
+    };
+    frame(0);rec.start(250);$('vidst').textContent='Gravando vídeo…';
+    const t0=performance.now();
+    await new Promise(r=>{const loop=()=>{const t=performance.now()-t0;frame(t);if(t<TOT)requestAnimationFrame(loop);else r()};requestAnimationFrame(loop)});
+    rec.stop();await fim;
+    vidBlob=new Blob(parts,{type:mime||'video/webm'});
+    $('vidout').innerHTML=`<video controls playsinline src="${URL.createObjectURL(vidBlob)}"></video>`+'<button class="big" data-save="1">Salvar / compartilhar vídeo</button>';
+    $('vidst').textContent='Pronto! 🎬';
+  }catch(err){$('vidst').textContent='Não consegui gerar o vídeo neste aparelho.'}
+  $('mkvid').disabled=false;
+}
+async function saveVideo(){
+  if(!vidBlob)return;
+  const name=`evolucao-${who}-${$('mes').value}.${vidExt}`;
+  try{const file=new File([vidBlob],name,{type:vidBlob.type});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Evolução '+P[who].nome});return}}catch(e){if(e?.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(vidBlob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+render();
+
+/* conexão com os dados compartilhados */
+(async()=>{
+  $('sync').textContent='Conectando…';
+  const t=setTimeout(()=>{$('sync').textContent='Ainda não consegui carregar os dados. Verifique a internet.'},10000);
+  if(firebaseConfig.projectId==='COLE_AQUI'){clearTimeout(t);ready=true;const s=lsGet('acad-who');if(P[s])who=s;$('sync').textContent='Falta colar a configuração do Firebase no arquivo index.html.';render();return}
+  try{
+    fs=getFirestore(initializeApp(firebaseConfig));
+    db={
+      doc:p=>({set:d=>setDoc(doc(fs,...p.split('/')),d)}),
+      collection:p=>({onSnapshot:(n,er)=>onSnapshot(collection(fs,p),s=>n({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:s.metadata}),er)})
+    };
+  }catch(e){clearTimeout(t);ready=true;$('sync').textContent='Erro ao conectar no Firebase. Confira a configuração.';render();return}
+  {const s=lsGet('acad-who');if(P[s])who=s}
+  ready=true;
+  db.collection('logs').onSnapshot(s=>{
+    const n={};for(const d of s.docs)n[d.id]=d.data();logs=n;
+    if(!s.metadata.fromCache){clearTimeout(t);$('sync').textContent=''}
+    render();
+  },()=>{clearTimeout(t);$('sync').textContent='Sem conexão com os dados no momento.'});
+  db.collection('rewards').onSnapshot(s=>{const n={};for(const d of s.docs)n[d.id]={...d.data()};rewAll=n;render()},()=>{});
+  db.collection('profiles').onSnapshot(s=>{const n={};for(const d of s.docs)n[d.id]=d.data();prof=n;render()},()=>{});
+  render();
+})();
+}
+</script>
+</body>
+</html>
