@@ -75,6 +75,8 @@ button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
 .go{background:var(--c);color:#fff;padding:0 14px;font-weight:600;white-space:nowrap}
 .go:disabled{background:var(--line);color:var(--mut);cursor:default}
 .dn{background:transparent;color:var(--c);font-weight:800;padding:0 10px;white-space:nowrap}
+.mk{background:transparent;color:var(--ink);border:2px solid var(--line);padding:0 14px;font-weight:600;white-space:nowrap}
+.lk{font-size:13px;color:var(--mut);white-space:nowrap}
 .done-card{background:var(--c);color:#fff;border-radius:20px;padding:16px;margin:14px 0;text-align:center}
 .done-card h3{margin:0 0 4px;font-size:22px}
 .done-card img{width:100%;max-height:360px;object-fit:cover;border-radius:14px;margin-top:10px}
@@ -276,23 +278,25 @@ function renderPar(){
 function renderWeek(){
   const k=ymd(wk),L=getLog(who,k),today=new Date(),tk=ymd(today);
   const fim=addD(wk,5);
+  const semanaAtual=k===ymd(monday(today))&&today.getDay()!==0;
   $('wkt').textContent=`${ddmm(wk)} a ${ddmm(fim)}`;
   $('next').disabled=ymd(wk)>=ymd(monday(today));
   const dc=doneCount(who,k),tt=total(who);
   $('wkbar').style.width=(dc/tt*100)+'%';
   let h='';
   for(let d=1;d<=6;d++){
-    const date=addD(wk,d-1),ds=ymd(date),fut=ds>tk,acts=P[who].plano[d];
+    const date=addD(wk,d-1),ds=ymd(date),fut=ds>tk,acts=P[who].plano[d],ed=semanaAtual&&!fut;
     const ok=acts.every(a=>L.days?.[d]?.[a]);
     h+=`<div class="day${ds===tk?' today':''}${ok?' ok':''}"><div class="dh"><b>${DIAS[d]}${ok?' ✓':''}</b><span>${ddmm(date)}${ds===tk?' · hoje':''}</span></div>`;
     for(const a of acts){
       const t=L.days?.[d]?.[a],key=d+'|'+a;
       if(t){
         const hr=new Date(t);
-        h+=`<div class="act"><span class="n">${LBL[a]}<span class="t">Feito ${ddmm(hr)} às ${pad(hr.getHours())}:${pad(hr.getMinutes())}</span></span>`+
-          (pendingUndo===key?`<button class="go" data-undo="${key}">Desfazer</button><button class="dn" data-cancel="1">Manter</button>`:`<button class="dn" data-ask="${key}" aria-label="Opções">✓ Feito</button>`)+`</div>`;
+        h+=`<div class="act"><span class="n">${LBL[a]}<span class="t">Concluído ${ddmm(hr)} às ${pad(hr.getHours())}:${pad(hr.getMinutes())}</span></span>`+
+          (ed&&pendingUndo===key?`<button class="mk" data-undo="${key}">Desfazer</button><button class="dn" data-cancel="1">Manter</button>`:`<button class="go" ${ed?`data-ask="${key}"`:'tabindex="-1" style="cursor:default"'}>✓ Concluído</button>`)+`</div>`;
       }else{
-        h+=`<div class="act"><span class="n">${LBL[a]}<span class="t">${fut?'Ainda não chegou o dia':'Terminou? Marque ao sair'}</span></span><button class="go" data-do="${key}" ${fut?'disabled':''}>Feito ✓</button></div>`;
+        h+=`<div class="act"><span class="n">${LBL[a]}<span class="t">${ed?'Terminou? Toque em Concluir ao sair':fut&&semanaAtual?'Ainda não chegou o dia':'Semana encerrada'}</span></span>`+
+          (ed?`<button class="mk" data-do="${key}">Concluir</button>`:`<span class="lk">${fut&&semanaAtual?'—':'Não concluído'}</span>`)+`</div>`;
       }
     }
     h+='</div>';
