@@ -83,6 +83,9 @@ button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
 .prow{display:flex;justify-content:space-between;padding:8px 0;border-top:1px dashed var(--line);font-variant-numeric:tabular-nums}
 .prow:first-child{border-top:0}
 .pfig{height:160px;position:relative;margin:8px 0}.pfig svg{position:absolute;inset:0;width:100%;height:100%}
+.meds{margin-top:8px;padding-top:6px;border-top:2px solid var(--c2)}
+.meds h4{margin:4px 0 2px;font-size:13px;color:var(--mut);font-weight:600}
+.meds .act{padding:4px 0}
 .lk{font-size:13px;color:var(--mut);white-space:nowrap}
 .done-card{background:var(--c);color:#fff;border-radius:20px;padding:16px;margin:14px 0;text-align:center}
 .done-card h3{margin:0 0 4px;font-size:22px}
@@ -118,9 +121,10 @@ button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
     <div class="wk"><button id="prev" aria-label="Semana anterior">‹</button><h2 id="wkt"></h2><button id="next" aria-label="Próxima semana">›</button></div>
     <div class="bar"><i id="wkbar" style="width:0"></i></div>
     <div id="pesoBox"></div>
+    <div id="medBox"></div>
     <div id="photoBox"></div>
     <div id="days"></div>
-    <p class="rest">Domingo é descanso 😴</p>
+    <p class="rest" id="rest">Domingo é descanso 😴</p>
   </section>
 
 <style>
@@ -197,11 +201,14 @@ const firebaseConfig = {
 
 {
 const P={
-  tayana:{nome:'Tayana',peso:true,premios:{cada:2,nome:'🍽️ Jantar',regra:'A cada 2 semanas completas, um jantar simples num restaurante.',vazio:'O primeiro jantar chega depois de 2 semanas completas. Bora! 💖'},plano:{1:['musc','spin'],2:['spin'],3:['musc','spin'],4:['spin'],5:['musc'],6:['spin']}},
+  tayana:{nome:'Tayana',peso:true,meds:true,premios:{cada:2,nome:'🍽️ Jantar',regra:'A cada 2 semanas completas, um jantar simples num restaurante.',vazio:'O primeiro jantar chega depois de 2 semanas completas. Bora! 💖'},plano:{1:['musc','spin'],2:['spin'],3:['musc','spin'],4:['spin'],5:['musc'],6:['spin']}},
   jefferson:{nome:'Jefferson',premios:{cada:1,nome:'🍔 Domingo livre',regra:'A cada semana completa, no domingo você come o que quiser.',vazio:'Feche a semana para liberar o domingo livre. 💪'},plano:{1:['est30','musc'],2:['est'],3:['est30','musc'],4:['est'],5:['est30','musc'],6:['est']}}
 };
 const LBL={musc:'Musculação',spin:'Spinning',est30:'Esteira 30 min',est:'Esteira'};
-const DIAS=['','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const DIAS=['','Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+/* remédios (só Tayana): diários + injeções semanais (2=terça, 5=sexta) */
+const MEDS={diario:[['manha','Remédio da manhã','💊'],['tarde','Remédio da tarde','💊'],['noite','Remédio da noite','💊']],2:[['mounjaro','Mounjaro (injeção)','💉']],5:[['testo','Testosterona (injeção)','💉']]};
+const medsDia=d=>[...MEDS.diario,...(MEDS[d]||[])];
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -294,10 +301,13 @@ function renderWeek(){
   const dc=doneCount(who,k),tt=total(who);
   $('wkbar').style.width=(dc/tt*100)+'%';
   let h='';
-  for(let d=1;d<=6;d++){
-    const date=addD(wk,d-1),ds=ymd(date),fut=ds>tk,acts=P[who].plano[d],ed=semanaAtual&&!fut;
-    const ok=acts.every(a=>L.days?.[d]?.[a]);
+  const temMeds=!!P[who].meds,medSem=k===ymd(monday(today));
+  $('rest').hidden=temMeds;
+  for(let d=1;d<=(temMeds?7:6);d++){
+    const date=addD(wk,d-1),ds=ymd(date),fut=ds>tk,acts=P[who].plano[d]||[],ed=semanaAtual&&!fut;
+    const ok=acts.length>0&&acts.every(a=>L.days?.[d]?.[a]);
     h+=`<div class="day${ds===tk?' today':''}${ok?' ok':''}"><div class="dh"><b>${DIAS[d]}${ok?' ✓':''}</b><span>${ddmm(date)}${ds===tk?' · hoje':''}</span></div>`;
+    if(!acts.length)h+='<div class="note" style="margin:0">Descanso 😴</div>';
     for(const a of acts){
       const t=L.days?.[d]?.[a],key=d+'|'+a;
       if(t){
@@ -309,9 +319,24 @@ function renderWeek(){
           (ed?`<button class="mk" data-do="${key}">Concluir</button>`:`<span class="lk">${fut&&semanaAtual?'—':'Não concluído'}</span>`)+`</div>`;
       }
     }
+    if(temMeds){
+      const med=medSem&&!fut;
+      h+='<div class="meds"><h4>Remédios</h4>';
+      for(const[id,nm,ic] of medsDia(d)){
+        const t=L.meds?.[d]?.[id],key='m'+d+'|'+id;
+        if(t){const hr=new Date(t);
+          h+=`<div class="act"><span class="n">${ic} ${nm}<span class="t">Tomado às ${pad(hr.getHours())}:${pad(hr.getMinutes())}</span></span>`+
+            (med&&pendingUndo===key?`<button class="mk" data-medundo="${key}">Desfazer</button><button class="dn" data-cancel="1">Manter</button>`:`<button class="go" ${med?`data-ask="${key}"`:'tabindex="-1" style="cursor:default"'}>✓ Tomado</button>`)+'</div>';
+        }else h+=`<div class="act"><span class="n">${ic} ${nm}</span>`+(med?`<button class="mk" data-med="${key}">Tomei</button>`:`<span class="lk">${fut&&medSem?'—':'Não tomado'}</span>`)+'</div>';
+      }
+      h+='</div>';
+    }
     h+='</div>';
   }
   $('days').innerHTML=h;
+  if(temMeds){let tm=0,tt2=0;for(let d=1;d<=7;d++)for(const[id] of medsDia(d)){tt2++;if(L.meds?.[d]?.[id])tm++}
+    $('medBox').innerHTML=`<div class="box"><h3>Remédios da semana</h3><p class="note" style="margin:0">${tm} de ${tt2} doses marcadas · injeções: Mounjaro na terça, testosterona na sexta</p><div class="bar" style="margin:8px 0 0"><i style="width:${tm/tt2*100}%"></i></div></div>`}
+  else $('medBox').innerHTML='';
   let pb='';
   if(dc===tt){
     pb=`<div class="done-card"><h3>Semana fechada! 🎉</h3><div>${L.photoId?'Foto da semana guardada':'Tire uma foto para registrar a evolução'}</div>`+
@@ -412,6 +437,8 @@ document.addEventListener('click',async e=>{
     if(!(v>=30&&v<=250)){$('pesoMsg').textContent='Digite o peso em kg, por exemplo 68,5';return}
     const L=structuredClone(getLog(who,k));L.peso=Math.round(v*10)/10;L.pesoAt=new Date().toISOString();pesoEdit=false;save(who,k,L);return}
   if(b.dataset.pesoed){pesoEdit=true;render();setTimeout(()=>$('pesoIn')?.focus(),50);return}
+  if(b.dataset.med){const[d,id]=b.dataset.med.slice(1).split('|');const L=structuredClone(getLog(who,k));L.meds=L.meds||{};L.meds[d]={...(L.meds[d]||{}),[id]:new Date().toISOString()};save(who,k,L);return}
+  if(b.dataset.medundo){const[d,id]=b.dataset.medundo.slice(1).split('|');const L=structuredClone(getLog(who,k));if(L.meds?.[d])delete L.meds[d][id];pendingUndo=null;save(who,k,L);return}
   if(b.dataset.up){uploadFor=b.dataset.up;$('file').click();return}
   if(b.id==='av'){if(who&&assets&&!photos(who).length){uploadFor='profile';$('file').click()}return}
   if(b.dataset.rw){
