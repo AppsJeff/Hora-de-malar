@@ -76,6 +76,13 @@ button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
 .go:disabled{background:var(--line);color:var(--mut);cursor:default}
 .dn{background:transparent;color:var(--c);font-weight:800;padding:0 10px;white-space:nowrap}
 .mk{background:transparent;color:var(--ink);border:2px solid var(--line);padding:0 14px;font-weight:600;white-space:nowrap}
+.peso{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.peso input{font:inherit;font-size:20px;font-weight:700;width:110px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.peso .kg{font-size:30px;font-weight:800;color:var(--c);line-height:1}
+.dif{font-size:14px;font-weight:600;color:var(--mut)}
+.prow{display:flex;justify-content:space-between;padding:8px 0;border-top:1px dashed var(--line);font-variant-numeric:tabular-nums}
+.prow:first-child{border-top:0}
+.pfig{height:160px;position:relative;margin:8px 0}.pfig svg{position:absolute;inset:0;width:100%;height:100%}
 .lk{font-size:13px;color:var(--mut);white-space:nowrap}
 .done-card{background:var(--c);color:#fff;border-radius:20px;padding:16px;margin:14px 0;text-align:center}
 .done-card h3{margin:0 0 4px;font-size:22px}
@@ -110,6 +117,7 @@ button:focus-visible{outline:3px solid var(--c);outline-offset:2px}
   <section id="v-sem">
     <div class="wk"><button id="prev" aria-label="Semana anterior">‹</button><h2 id="wkt"></h2><button id="next" aria-label="Próxima semana">›</button></div>
     <div class="bar"><i id="wkbar" style="width:0"></i></div>
+    <div id="pesoBox"></div>
     <div id="photoBox"></div>
     <div id="days"></div>
     <p class="rest">Domingo é descanso 😴</p>
@@ -132,6 +140,7 @@ video{width:100%;border-radius:14px;margin-top:10px;background:#000}
 </style>
   <section id="v-evo" hidden>
     <div class="stats" id="stats"></div>
+    <div id="pesoEvo"></div>
     <div class="box">
       <h3>Vídeo do mês</h3>
       <p class="note">Junta as fotos das semanas fechadas em sequência.</p>
@@ -188,7 +197,7 @@ const firebaseConfig = {
 
 {
 const P={
-  tayana:{nome:'Tayana',premios:{cada:2,nome:'🍽️ Jantar',regra:'A cada 2 semanas completas, um jantar simples num restaurante.',vazio:'O primeiro jantar chega depois de 2 semanas completas. Bora! 💖'},plano:{1:['musc','spin'],2:['spin'],3:['musc','spin'],4:['spin'],5:['musc'],6:['spin']}},
+  tayana:{nome:'Tayana',peso:true,premios:{cada:2,nome:'🍽️ Jantar',regra:'A cada 2 semanas completas, um jantar simples num restaurante.',vazio:'O primeiro jantar chega depois de 2 semanas completas. Bora! 💖'},plano:{1:['musc','spin'],2:['spin'],3:['musc','spin'],4:['spin'],5:['musc'],6:['spin']}},
   jefferson:{nome:'Jefferson',premios:{cada:1,nome:'🍔 Domingo livre',regra:'A cada semana completa, no domingo você come o que quiser.',vazio:'Feche a semana para liberar o domingo livre. 💪'},plano:{1:['est30','musc'],2:['est'],3:['est30','musc'],4:['est'],5:['est30','musc'],6:['est']}}
 };
 const LBL={musc:'Musculação',spin:'Spinning',est30:'Esteira 30 min',est:'Esteira'};
@@ -209,7 +218,7 @@ const PH={},pend={},BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
 const other=p=>p==='tayana'?'jefferson':'tayana';
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-let pendingUndo=null,uploadFor=null;
+let pesoEdit=false,pendingUndo=null,uploadFor=null;
 
 const docId=(p,k)=>p+'_'+k;
 const getLog=(p,k)=>logs[docId(p,k)]||{person:p,week:k,days:{}};
@@ -247,6 +256,7 @@ function render(){
   $('tb-par').textContent=P[pa].nome;
   $('tb-pre').hidden=!P[who].premios;if(!P[who].premios&&tab==='pre')tab='sem';
   for(const t of['sem','evo','pre','par']){$('v-'+t).hidden=t!==tab;$('tb-'+t).setAttribute('aria-selected',t===tab)}
+  if(!P[who].peso){$('pesoEvo').innerHTML='';$('pesoBox').innerHTML=''}
   renderAlert();
   const ph=photos(who),last=ph[ph.length-1],av=$('av');
   const url=last?blob(last.photoId):(prof[who]?.photoId?blob(prof[who].photoId):'');
@@ -309,11 +319,53 @@ function renderWeek(){
       (assets?`<button class="wb" data-up="${k}">${L.photoId?'Trocar foto':'Adicionar foto da semana'}</button>`:'<div class="note" style="color:#fff">Para enviar fotos, a conta precisa de acesso de Editor ao app.</div>')+`</div>`;
   }
   $('photoBox').innerHTML=pb;
+  renderPeso(k,semanaAtual);
 }
 
+/* peso semanal (só Tayana) */
+const kg=v=>v.toFixed(1).replace('.',',')+' kg';
+const pesos=p=>Object.values(logs).filter(l=>l.person===p&&typeof l.peso==='number').sort((a,b)=>a.week<b.week?-1:1);
+function difTxt(d){return d===0?'igual à pesagem anterior':(d<0?'▼ ':'▲ ')+kg(Math.abs(d))+(d<0?' a menos':' a mais')}
+function renderPeso(k,ed){
+  if(!P[who].peso){$('pesoBox').innerHTML='';return}
+  const L=getLog(who,k),ps=pesos(who),ant=ps.filter(l=>l.week<k).pop();
+  const typed=document.activeElement?.id==='pesoIn'?$('pesoIn').value:null;
+  const seg=new Date().getDay()===1&&ed;
+  let h='<div class="box"><h3>Peso da semana</h3>';
+  if(typeof L.peso==='number'&&!(pesoEdit&&ed)){
+    h+=`<div class="peso"><span class="kg">${kg(L.peso)}</span>${ant?`<span class="dif">${difTxt(Math.round((L.peso-ant.peso)*10)/10)}</span>`:'<span class="dif">primeira pesagem</span>'}</div>`;
+    if(ed)h+='<button class="sec" style="width:auto;padding:0 14px" data-pesoed="1">Corrigir</button>';
+  }else if(ed){
+    h+=`<p class="note" style="margin-top:0">${seg?'Hoje é segunda, dia de pesar! ⚖️':'Pese-se na segunda-feira e anote aqui.'}</p>
+      <div class="peso"><input id="pesoIn" inputmode="decimal" placeholder="0,0" aria-label="Peso em kg" value="${typeof L.peso==='number'?String(L.peso).replace('.',','):''}"><span>kg</span><button class="big" style="width:auto;padding:0 18px;margin:0" data-pesook="1">Salvar</button></div><p class="note" id="pesoMsg"></p>`;
+  }else h+='<p class="note" style="margin:0">Sem pesagem nesta semana.</p>';
+  $('pesoBox').innerHTML=h+'</div>';
+  if(typed!==null&&$('pesoIn')){$('pesoIn').value=typed;$('pesoIn').focus()}
+}
+function renderPesoEvo(){
+  if(!P[who].peso){$('pesoEvo').innerHTML='';return}
+  const ps=pesos(who);
+  if(!ps.length){$('pesoEvo').innerHTML='<div class="box"><h3>Peso</h3><p class="note" style="margin:0">A primeira pesagem de segunda-feira aparece aqui.</p></div>';return}
+  const ini=ps[0].peso,at=ps[ps.length-1].peso,tot=Math.round((at-ini)*10)/10;
+  let h=`<div class="box"><h3>Peso</h3><div class="stats" style="margin:6px 0"><div class="st"><b style="font-size:20px">${kg(ini)}</b><span>início</span></div><div class="st"><b style="font-size:20px">${kg(at)}</b><span>atual</span></div><div class="st"><b style="font-size:20px">${tot<=0?'−'+kg(-tot):'+'+kg(tot)}</b><span>${tot<=0?'perdidos':'a mais'}</span></div></div>`;
+  if(ps.length>1)h+='<div class="pfig"><svg id="pesoSvg"></svg></div>';
+  h+=[...ps].reverse().map((l,i,a)=>{const prev=a[i+1];const d=prev?Math.round((l.peso-prev.peso)*10)/10:null;
+    return `<div class="prow"><span>Semana ${esc(ddmm(parse(l.week)))}</span><span><b>${kg(l.peso)}</b>${d===null?'':` <span class="dif">${d<0?'▼':d>0?'▲':'='} ${kg(Math.abs(d))}</span>`}</span></div>`}).join('');
+  $('pesoEvo').innerHTML=h+'</div>';
+  const s=$('pesoSvg');if(!s)return;
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+    const vs=ps.map(l=>l.peso),mn=Math.min(...vs)-0.5,mx=Math.max(...vs)+0.5,pd=14;
+    const X=i=>pd+i*(W-2*pd)/(vs.length-1),Y=v=>pd+(mx-v)/(mx-mn)*(H-2*pd-16);
+    const pts=vs.map((v,i)=>X(i)+','+Y(v)).join(' ');
+    s.innerHTML=`<polyline points="${pts}" fill="none" stroke="var(--c)" stroke-width="3" stroke-linejoin="round"/>`+
+      vs.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="var(--c)"/>`).join('')+
+      `<text x="${X(0)}" y="${H-2}" font-size="12" fill="var(--mut)">${esc(ddmm(parse(ps[0].week)))}</text><text x="${X(vs.length-1)}" y="${H-2}" font-size="12" fill="var(--mut)" text-anchor="end">${esc(ddmm(parse(ps[ps.length-1].week)))}</text>`};
+  draw();
+};
 function renderEvo(){
   const ph=photos(who),cw=completeWeeks(who).length;
   let tr=0;for(const l of Object.values(logs))if(l.person===who)for(const d in l.days)for(const a in l.days[d])if(l.days[d][a])tr++;
+  renderPesoEvo();
   $('stats').innerHTML=`<div class="st"><b>${cw}</b><span>semanas fechadas</span></div><div class="st"><b>${tr}</b><span>treinos feitos</span></div><div class="st"><b>${ph.length}</b><span>fotos</span></div>`;
   $('gal').innerHTML=ph.length?ph.map(l=>`<div class="ph"><img loading="lazy" src="${blob(l.photoId)}" alt=""><span>Semana ${esc(ddmm(parse(l.week)))}</span></div>`).join(''):'<p class="note" style="grid-column:1/-1">As fotos aparecem aqui a cada semana fechada.</p>';
   const ms=[...new Set(ph.map(l=>l.week.slice(0,7)))].reverse();
@@ -356,6 +408,10 @@ document.addEventListener('click',async e=>{
   if(b.dataset.ask){pendingUndo=b.dataset.ask;render();return}
   if(b.dataset.cancel){pendingUndo=null;render();return}
   if(b.dataset.undo){const[d,a]=b.dataset.undo.split('|');const L=structuredClone(getLog(who,k));if(L.days[d])delete L.days[d][a];pendingUndo=null;save(who,k,L);return}
+  if(b.dataset.pesook){const v=parseFloat(($('pesoIn')?.value||'').replace(',','.'));
+    if(!(v>=30&&v<=250)){$('pesoMsg').textContent='Digite o peso em kg, por exemplo 68,5';return}
+    const L=structuredClone(getLog(who,k));L.peso=Math.round(v*10)/10;L.pesoAt=new Date().toISOString();pesoEdit=false;save(who,k,L);return}
+  if(b.dataset.pesoed){pesoEdit=true;render();setTimeout(()=>$('pesoIn')?.focus(),50);return}
   if(b.dataset.up){uploadFor=b.dataset.up;$('file').click();return}
   if(b.id==='av'){if(who&&assets&&!photos(who).length){uploadFor='profile';$('file').click()}return}
   if(b.dataset.rw){
