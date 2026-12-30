@@ -284,12 +284,12 @@ function renderAlert(){
   $('alert').firstChild.onclick=ev=>{if(!ev.target.closest('.x')){lsSet('acad-visto-'+who,last);tab='par';render()}};
 }
 function renderPar(){
-  const pa=other(who),cw=completeWeeks(pa);
-  if(cw.length)lsSet('acad-visto-'+who,cw[cw.length-1]);
-  $('parT').textContent=`Semanas fechadas de ${P[pa].nome}`;
-  $('parS').textContent=cw.length?`${cw.length} semana${cw.length>1?'s':''} completa${cw.length>1?'s':''}. Aqui aparecem só as semanas fechadas e as fotos.`:`Quando ${P[pa].nome} fechar a primeira semana, aparece aqui.`;
-  $('parGal').innerHTML=[...cw].reverse().map(k=>{const L=getLog(pa,k);
-    return `<div class="ph">${L.photoId?`<img loading="lazy" src="${blob(L.photoId)}" alt="">`:'<div style="height:100%;display:grid;place-items:center;font-size:34px">🏆</div>'}<span>Semana ${esc(ddmm(parse(k)))}${L.photoId?'':' · sem foto ainda'}</span></div>`}).join('');
+  const pa=other(who),fech=completeWeeks(pa),cw=myWeeks(pa).filter(k=>complete(pa,k)||getLog(pa,k).photoId);
+  if(fech.length)lsSet('acad-visto-'+who,fech[fech.length-1]);
+  $('parT').textContent=`Semanas e fotos de ${P[pa].nome}`;
+  $('parS').textContent=cw.length?`${fech.length} semana${fech.length===1?'':'s'} fechada${fech.length===1?'':'s'}. Aqui aparecem só as fotos e as semanas fechadas.`:`Quando ${P[pa].nome} postar uma foto ou fechar uma semana, aparece aqui.`;
+  $('parGal').innerHTML=[...cw].reverse().map(k=>{const L=getLog(pa,k),ok=complete(pa,k);
+    return `<div class="ph">${L.photoId?`<img loading="lazy" src="${blob(L.photoId)}" alt="">`:'<div style="height:100%;display:grid;place-items:center;font-size:34px">🏆</div>'}<span>Semana ${esc(ddmm(parse(k)))}${ok?' 🏆':''}</span></div>`}).join('');
 }
 
 function renderWeek(){
@@ -338,10 +338,10 @@ function renderWeek(){
     $('medBox').innerHTML=`<div class="box"><h3>Remédios da semana</h3><p class="note" style="margin:0">${tm} de ${tt2} doses marcadas · injeções: Mounjaro na terça, testosterona na sexta</p><div class="bar" style="margin:8px 0 0"><i style="width:${tm/tt2*100}%"></i></div></div>`}
   else $('medBox').innerHTML='';
   let pb='';
-  if(dc===tt){
-    pb=`<div class="done-card"><h3>Semana fechada! 🎉</h3><div>${L.photoId?'Foto da semana guardada':'Tire uma foto para registrar a evolução'}</div>`+
+  {
+    pb=`<div class="done-card"${dc===tt?'':' style="background:var(--c2);color:var(--ink)"'}><h3>${dc===tt?'Semana fechada! 🎉':'Foto da semana 📸'}</h3><div>${L.photoId?'Foto da semana guardada':'Tire uma foto para registrar a evolução'}</div>`+
       (L.photoId?`<img src="${blob(L.photoId)}" alt="Foto da semana">`:'')+
-      (assets?`<button class="wb" data-up="${k}">${L.photoId?'Trocar foto':'Adicionar foto da semana'}</button>`:'<div class="note" style="color:#fff">Para enviar fotos, a conta precisa de acesso de Editor ao app.</div>')+`</div>`;
+      (assets?`<button class="wb"${dc===tt?'':' style="background:var(--c);color:#fff"'} data-up="${k}">${L.photoId?'Trocar foto':'Adicionar foto da semana'}</button>`:'<div class="note" style="color:#fff">Para enviar fotos, a conta precisa de acesso de Editor ao app.</div>')+`</div>`;
   }
   $('photoBox').innerHTML=pb;
   renderPeso(k,semanaAtual);
